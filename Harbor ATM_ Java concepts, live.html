@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbor ATM: Java concepts, live</title>
+<meta name="claude:search" content="An interactive ATM simulator with a working keypad and screen. Insert a demo card, enter a PIN, then withdraw, deposit, transfer money, pay bills or view a statement. A live console beside it shows the method calls and exceptions behind each action, to teach encapsulation, conditionals, loops, methods and exception handling. Similar to a banking or Java OOP demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf0f5;--tx:#10202f;--mu:#566879;--panel:#fff;--line:#cfdae4;--acc:#0a7ea4;--ok:#1f9d6b;--bad:#c8453a;--body:#1c2b45;--edge:#2c4066;--key:#2a3a58;--con:#0d1626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1424;--tx:#e4edf6;--mu:#8fa3b8;--panel:#13223a;--line:#27395a}}
+:root[data-theme="dark"]{--bg:#0b1424;--tx:#e4edf6;--mu:#8fa3b8;--panel:#13223a;--line:#27395a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 18px 48px}
+header h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 10px;max-width:16em}
+header p{color:var(--mu);max-width:42em;margin:0 0 22px}
+.demo{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.demo{grid-template-columns:1fr}}
+.atm{background:linear-gradient(160deg,var(--edge),var(--body));border-radius:22px;padding:16px;box-shadow:0 24px 50px #0006}
+.brand{display:flex;justify-content:space-between;align-items:center;color:#cfe0f5;font-weight:600;padding:0 4px 10px}
+.slot{width:90px;height:8px;border-radius:4px;background:#0a1220;box-shadow:inset 0 2px 4px #000}
+.lcd{background:#eef3f7;color:#10202f;border-radius:12px;min-height:340px;padding:16px;display:flex;flex-direction:column;box-shadow:inset 0 0 0 4px #0b1424,inset 0 0 24px #9db6cc}
+.lcd h2{font-size:18px;margin:0 0 2px}.sub{color:#566879;font-size:13px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{font:inherit;font-weight:500;text-align:left;background:#fff;border:1px solid #c5d3df;border-radius:8px;padding:10px 11px;cursor:pointer;color:#10202f}
+.opt:hover,.opt:focus-visible{outline:2px solid var(--acc)}.opt small{display:block;color:#566879;font-weight:400}
+.entry{font:500 28px "IBM Plex Mono",monospace;text-align:center;background:#fff;border:1px solid #c5d3df;border-radius:8px;padding:10px;margin:6px 0;min-height:58px;letter-spacing:6px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}.quick .opt{padding:5px 10px;font-size:13px}
+.msg{margin-top:auto;padding:8px 10px;border-radius:8px;font-size:13px;min-height:36px;visibility:hidden}
+.msg.show{visibility:visible}.msg.err{background:#fbe4e1;color:#8b261d}.msg.ok{background:#dcf3e8;color:#0e6644}
+.big{font:500 32px "IBM Plex Mono",monospace;margin:4px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:5px 2px;border-bottom:1px solid #d5e0e9}td:nth-child(n+3){text-align:right;font-family:"IBM Plex Mono",monospace}
+.back{margin-top:10px;align-self:flex-start;background:none;border:0;color:var(--acc);font:inherit;font-weight:600;cursor:pointer;padding:4px 0}
+.notes{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.note{background:#fff;border:1px dashed var(--acc);border-radius:6px;padding:5px 9px;font:13px "IBM Plex Mono",monospace}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.k{font:600 19px "IBM Plex Sans";color:#fff;background:var(--key);border:0;border-radius:9px;padding:12px 0;cursor:pointer;box-shadow:0 3px #0a1426}
+.k:active{transform:translateY(2px);box-shadow:0 1px #0a1426}.k.go{background:var(--ok);font-size:14px}.k.no{background:var(--bad);font-size:14px}.k.cl{background:#8a6b1f;font-size:14px}.k:focus-visible{outline:2px solid #fff}
+.side>*+*{margin-top:18px}
+.con{background:var(--con);color:#b8d4ee;border-radius:12px;padding:12px 14px;font:12.5px/1.6 "IBM Plex Mono",monospace;height:230px;overflow:auto}
+.con .t{color:#6f8aa6}.con .e{color:#ff8a80}.con .s{color:#6fe3a8}
+.sidehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sidehead h3{margin:0;font-size:16px}
+.sidehead button{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--tx);border-radius:6px;padding:3px 9px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}.c b{display:block;margin-bottom:2px}.c span{color:var(--mu);font-size:13.5px}
+.try{font-size:14px;color:var(--mu)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>A working ATM, with the Java underneath</h1>
+  <p>Use the machine on the left like a real one. The console on the right shows every method call and exception it triggers. Your balances stay saved in this browser.</p>
+</header>
+<div class="demo">
+  <main class="atm">
+    <div class="brand"><span>Harbor Bank ATM</span><span class="slot" title="Card slot"></span></div>
+    <section class="lcd" id="lcd" aria-live="polite"></section>
+    <div class="pad" role="group" aria-label="Keypad">
+      <button class="k" data-k="1">1</button><button class="k" data-k="2">2</button><button class="k" data-k="3">3</button><button class="k no" data-k="cancel">Cancel</button>
+      <button class="k" data-k="4">4</button><button class="k" data-k="5">5</button><button class="k" data-k="6">6</button><button class="k cl" data-k="clear">Clear</button>
+      <button class="k" data-k="7">7</button><button class="k" data-k="8">8</button><button class="k" data-k="9">9</button><button class="k go" data-k="enter" style="grid-row:span 2">Enter</button>
+      <button class="k" data-k="0" style="grid-column:span 3">0</button>
+    </div>
+  </main>
+  <aside class="side">
+    <div><div class="sidehead"><h3>Java console</h3><button id="reset">Reset demo data</button></div><div class="con" id="con" role="log"></div></div>
+    <div class="cards">
+      <div class="c"><b>Encapsulation</b><span>PIN, balance and lock status are private. Only methods like withdraw() can change them.</span></div>
+      <div class="c"><b>Conditionals</b><span>Every rule is an if check: PIN match, 3-strike lock, ₹100 multiples, sufficient funds.</span></div>
+      <div class="c"><b>Loops</b><span>Withdrawals are split into notes with a loop. Try ₹3,700.</span></div>
+      <div class="c"><b>Methods</b><span>Each action is one small method: deposit, withdraw, transfer, payBill, changePin.</span></div>
+      <div class="c"><b>Exceptions</b><span>Wrong PIN, overdrafts and bad amounts throw custom exceptions the screen reports.</span></div>
+    </div>
+    <p class="try">Demo cards: 1001 Aarav (PIN 1234), 1002 Meera (PIN 4321), 1003 Rohan (PIN 2468). Try three wrong PINs to block a card, or transfer money from 1001 to 1002.</p>
+  </aside>
+</div>
+</div>
+
+<script>
+/* ===== Java classes, ported: exceptions ===== */
+class ATMException extends Error { constructor(m){super(m);this.name=new.target.name;} }
+class InvalidPinException extends ATMException {}
+class AccountLockedException extends ATMException { constructor(){super("Card blocked after 3 wrong PINs. Reset demo data to unblock.");} }
+class InsufficientFundsException extends ATMException { constructor(b){super("Insufficient funds. Available balance: "+inr(b));} }
+class InvalidAmountException extends ATMException {}
+
+const inr = n => "₹" + Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const KEY = "harborAtmV1";
+const SEED = [["1001","Aarav Sharma","1234",25000],["1002","Meera Iyer","4321",5000],["1003","Rohan Das","2468",12000]];
+const NOTES = [2000,500,200,100];
+const BILLERS = ["Electricity","Mobile recharge","Broadband","Water"];
+
+/* ===== Encapsulation: private (#) fields ===== */
+class Account {
+  #pin; #balance; #failed=0; #locked=false; #history=[];
+  constructor(card,holder,pin,balance){this.card=card;this.holder=holder;this.#pin=pin;this.#balance=balance;}
+  get balance(){return this.#balance;}
+  get history(){return [...this.#history];}
+  #log(type,amount){this.#history.push({type,amount,bal:this.#balance,time:new Date().toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})});}
+  authenticate(entered){
+    if(this.#locked) throw new AccountLockedException();
+    if(this.#pin!==entered){
+      this.#failed++;
+      if(this.#failed>=3){this.#locked=true;throw new AccountLockedException();}
+      throw new InvalidPinException("Incorrect PIN. "+(3-this.#failed)+" attempt(s) left.");
+    }
+    this.#failed=0;
+  }
+  deposit(a){
+    if(!(a>0)) throw new InvalidAmountException("Enter an amount greater than zero.");
+    if(a>100000) throw new InvalidAmountException("Maximum deposit per transaction is ₹1,00,000.");
+    this.#balance+=a; this.#log("Deposit",a);
+  }
+  withdraw(a,type="Withdrawal"){
+    if(!(a>0)) throw new InvalidAmountException("Enter an amount greater than zero.");
+    if(a%100!==0) throw new InvalidAmountException("Amount must be a multiple of ₹100.");
+    if(a>20000) throw new InvalidAmountException("Maximum per transaction is ₹20,000.");
+    if(a>this.#balance) throw new InsufficientFundsException(this.#balance);
+    this.#balance-=a; this.#log(type,a);
+  }
+  receive(a,from){this.#balance+=a;this.#log("Received from "+from,a);}
+  changePin(old,nw){
+    if(this.#pin!==old) throw new ATMException("Current PIN is incorrect.");
+    if(!/^\d{4}$/.test(nw)) throw new ATMException("New PIN must be exactly 4 digits.");
+    if(nw===old) throw new ATMException("New PIN must differ from the current PIN.");
+    this.#pin=nw; this.#log("PIN changed",0);
+  }
+  snapshot(){return {pin:this.#pin,bal:this.#balance,failed:this.#failed,locked:this.#locked,hist:this.#history};}
+  restore(s){this.#pin=s.pin;this.#balance=s.bal;this.#failed=s.failed;this.#locked=s.locked;this.#history=s.hist;}
+}
+
+/* ===== Methods: the ATM service ===== */
+const accounts = new Map();
+function load(fresh){
+  SEED.forEach(([c,h,p,b])=>accounts.set(c,new Account(c,h,p,b)));
+  if(fresh) return;
+  try{const d=JSON.parse(localStorage.getItem(KEY)||"null"); if(d) for(const c in d) accounts.get(c)?.restore(d[c]);}catch(_){}
+}
+function save(){try{const d={};accounts.forEach((a,c)=>d[c]=a.snapshot());localStorage.setItem(KEY,JSON.stringify(d));}catch(_){}}
+function breakdown(amount){            // Loops: greedy note split
+  const out=[];
+  for(const n of NOTES){let c=0;while(amount>=n){amount-=n;c++;}if(c)out.push([n,c]);}
+  return out;
+}
+function transfer(from,toCard,a){
+  const to=accounts.get(toCard);
+  if(!to) throw new ATMException("Destination card "+toCard+" does not exist.");
+  if(to===from) throw new ATMException("You cannot transfer to your own account.");
+  from.withdraw(a,"Transfer to "+toCard); to.receive(a,from.card);
+}
+
+/* ===== Java console ===== */
+const con=document.getElementById("con");
+function log(text,cls=""){
+  const d=document.createElement("div"); d.className=cls;
+  const t=document.createElement("span"); t.className="t"; t.textContent=new Date().toLocaleTimeString("en-GB")+"  ";
+  d.append(t,document.createTextNode(text)); con.appendChild(d); con.scrollTop=con.scrollHeight;
+}
+function run(label,fn){                // Exception handling: try / catch around every call
+  try{const r=fn();log(label+" → OK","s");save();return r;}
+  catch(e){log(label+" → "+e.name+": "+e.message,"e");throw e;}
+}
+
+/* ===== UI ===== */
+const S={view:"card",buf:"",acc:null,mode:"",tmp:"",idle:null,result:""};
+const lcd=document.getElementById("lcd");
+const msgBox='<div class="msg" id="msg"></div>';
+function msg(t,type="err"){const m=document.getElementById("msg");if(m){m.textContent=t;m.className="msg show "+type;}}
+function go(view,x={}){Object.assign(S,{view,buf:""},x);render();idle();}
+function idle(){clearTimeout(S.idle);if(S.acc)S.idle=setTimeout(()=>{eject();msg("Signed out after 60 seconds of inactivity.","ok");},60000);}
+function eject(){if(S.acc)log("logout("+S.acc.card+")","t");S.acc=null;S.mode="";S.tmp="";go("card");}
+function show(title,html){S.view="result";S.result=`<h2>${title}</h2>${html}<button class="back" data-back>Back to menu</button>`;render();}
+function dots(){return "●".repeat(S.buf.length)||"&nbsp;";}
+function render(){
+  const v=S.view;
+  if(v==="card") lcd.innerHTML=`<h2>Welcome to Harbor Bank</h2><p class="sub">Insert a demo card to begin.</p><div class="grid">${SEED.map(s=>`<button class="opt" data-card="${s[0]}">${s[1]}<small>Card ${s[0]}</small></button>`).join("")}</div>${msgBox}`;
+  else if(v==="pin") lcd.innerHTML=`<h2>Enter your PIN</h2><p class="sub">Card ${S.tmp}. Use the keypad or your keyboard.</p><div class="entry">${dots()}</div>${msgBox}`;
+  else if(v==="menu"){
+    const it=[["balance","Check balance"],["withdraw","Withdraw cash"],["deposit","Deposit cash"],["transfer","Transfer money"],["bill","Pay a bill"],["history","Mini statement"],["changepin","Change PIN"],["logout","Eject card"]];
+    lcd.innerHTML=`<h2>Hello, ${S.acc.holder}</h2><p class="sub">What would you like to do?</p><div class="grid">${it.map(i=>`<button class="opt" data-menu="${i[0]}">${i[1]}</button>`).join("")}</div>${msgBox}`;
+  }
+  else if(v==="biller") lcd.innerHTML=`<h2>Pay a bill</h2><p class="sub">Choose a biller.</p><div class="grid">${BILLERS.map(b=>`<button class="opt" data-biller="${b}">${b}</button>`).join("")}</div>${msgBox}<button class="back" data-back>Back to menu</button>`;
+  else if(v==="amount"){
+    const t={withdraw:"Withdraw cash",deposit:"Deposit cash",transfer:"Transfer to card "+S.tmp,bill:"Pay "+S.tmp}[S.mode];
+    lcd.innerHTML=`<h2>${t}</h2><p class="sub">Enter the amount (multiples of ₹100 for payments out).</p><div class="entry">${S.buf?"₹"+Number(S.buf).toLocaleString("en-IN"):"&nbsp;"}</div><div class="quick">${[500,1000,2000,5000].map(a=>`<button class="opt" data-quick="${a}">₹${a.toLocaleString("en-IN")}</button>`).join("")}</div>${msgBox}<button class="back" data-back>Back to menu</button>`;
+  }
+  else if(v==="dest") lcd.innerHTML=`<h2>Transfer money</h2><p class="sub">Enter the 4-digit destination card number.</p><div class="entry">${S.buf||"&nbsp;"}</div>${msgBox}<button class="back" data-back>Back to menu</button>`;
+  else if(v==="pinchg") lcd.innerHTML=`<h2>Change PIN</h2><p class="sub">${S.tmp?"Enter a new 4-digit PIN.":"Enter your current PIN."}</p><div class="entry">${dots()}</div>${msgBox}<button class="back" data-back>Back to menu</button>`;
+  else lcd.innerHTML=S.result;
+}
+function enter(){
+  idle();
+  try{
+    if(S.view==="pin"){
+      if(S.buf.length!==4) return msg("PIN must be 4 digits.");
+      const a=accounts.get(S.tmp);
+      try{run("authenticate("+S.tmp+")",()=>a.authenticate(S.buf));}
+      catch(e){const locked=e instanceof AccountLockedException;go(locked?"card":"pin",{tmp:locked?"":S.tmp});return msg(e.message);}
+      S.acc=a;go("menu");
+    }else if(S.view==="dest"){
+      if(S.buf.length!==4) return msg("Card numbers have 4 digits.");
+      if(!accounts.has(S.buf)) {log("lookup("+S.buf+") → ATMException: no such card","e");return msg("Destination card "+S.buf+" does not exist.");}
+      go("amount",{mode:"transfer",tmp:S.buf});
+    }else if(S.view==="amount"){
+      const a=Number(S.buf),acc=S.acc;
+      if(!S.buf) return msg("Enter an amount first.");
+      if(S.mode==="deposit"){run("deposit("+a+")",()=>acc.deposit(a));show("Deposit successful",`<p class="sub">New balance</p><div class="big">${inr(acc.balance)}</div>`);}
+      else if(S.mode==="withdraw"){
+        run("withdraw("+a+")",()=>acc.withdraw(a));
+        const n=breakdown(a);log("noteBreakdown("+a+") = "+n.map(x=>x[1]+"x"+x[0]).join(" + "),"s");
+        show("Withdrawal successful",`<p class="sub">Please collect your cash:</p><div class="notes">${n.map(x=>`<span class="note">${x[1]} × ₹${x[0]}</span>`).join("")}</div><p class="sub">New balance</p><div class="big">${inr(acc.balance)}</div>`);
+      }else if(S.mode==="transfer"){run("transfer("+acc.card+"→"+S.tmp+", "+a+")",()=>transfer(acc,S.tmp,a));show("Transfer sent",`<p class="sub">${inr(a)} sent to card ${S.tmp}.</p><div class="big">${inr(acc.balance)}</div>`);}
+      else{run("payBill("+S.tmp+", "+a+")",()=>acc.withdraw(a,"Bill: "+S.tmp));show("Bill paid",`<p class="sub">${S.tmp}: ${inr(a)}. Reference ${Math.random().toString(36).slice(2,8).toUpperCase()}.</p><div class="big">${inr(acc.balance)}</div>`);}
+    }else if(S.view==="pinchg"){
+      if(S.buf.length!==4) return msg("PIN must be 4 digits.");
+      if(!S.tmp){S.tmp=S.buf;S.buf="";return render();}
+      const old=S.tmp;S.tmp="";
+      run("changePin()",()=>S.acc.changePin(old,S.buf));show("PIN changed",'<p class="sub">Use your new PIN next time.</p>');
+    }
+  }catch(e){if(S.view==="pinchg")S.tmp="";S.buf="";render();msg(e.message);}
+}
+function menu(a){
+  idle();
+  if(a==="logout"){eject();return msg("Card ejected. Thank you for banking with us.","ok");}
+  if(a==="balance"){log("getBalance() → "+S.acc.balance,"s");return show("Available balance",`<div class="big">${inr(S.acc.balance)}</div>`);}
+  if(a==="history"){
+    const h=S.acc.history.slice(-8).reverse();
+    log("getHistory() → "+h.length+" records","s");
+    return show("Mini statement",`<table>${h.length?h.map(t=>`<tr><td>${t.time}</td><td>${t.type}</td><td>${t.amount?inr(t.amount):"–"}</td><td>${inr(t.bal)}</td></tr>`).join(""):'<tr><td colspan="4">No transactions yet. Make a deposit or withdrawal first.</td></tr>'}</table>`);
+  }
+  if(a==="changepin") return go("pinchg",{tmp:""});
+  if(a==="transfer") return go("dest");
+  if(a==="bill") return go("biller");
+  go("amount",{mode:a,tmp:""});
+}
+function key(k){
+  idle();
+  if(k==="enter") return enter();
+  if(k==="clear"){S.buf="";return render();}
+  if(k==="cancel"){S.buf="";return S.acc?go("menu"):go("card");}
+  if(!/^\d$/.test(k)) return;
+  const max=S.view==="amount"?6:4;
+  if(["pin","amount","pinchg","dest"].includes(S.view)&&S.buf.length<max){S.buf+=k;render();}
+}
+document.querySelectorAll(".k").forEach(b=>b.addEventListener("click",()=>key(b.dataset.k)));
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="BUTTON"&&e.key==="Enter") return;
+  if(/^\d$/.test(e.key)) key(e.key); else if(e.key==="Enter") key("enter");
+  else if(e.key==="Backspace"){S.buf=S.buf.slice(0,-1);render();} else if(e.key==="Escape") key("cancel");
+});
+lcd.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.card){log("insertCard("+t.dataset.card+")","t");go("pin",{tmp:t.dataset.card});}
+  else if(t.dataset.menu) menu(t.dataset.menu);
+  else if(t.dataset.biller) go("amount",{mode:"bill",tmp:t.dataset.biller});
+  else if(t.dataset.quick){S.buf=t.dataset.quick;render();}
+  else if(t.hasAttribute("data-back")) go("menu");
+});
+document.getElementById("reset").addEventListener("click",()=>{try{localStorage.removeItem(KEY);}catch(_){}load(true);S.acc=null;S.tmp="";con.innerHTML="";log("Demo data reset. All cards restored.","s");go("card");});
+load(false);log("ATM service started. 3 accounts loaded.","s");render();
+</script>
+</body>
+</html>
